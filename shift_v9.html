@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shift Manager</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#f7f8fa;
+  --sur:#ffffff;
+  --sur2:#f0f2f5;
+  --bd:#e2e6ea;
+  --bd2:#cdd2d8;
+  --tx:#2d3340;
+  --tx2:#6b7280;
+  --tx3:#9ca3af;
+  --ac:#5b8dee;
+  --ac-light:#eef3fd;
+  --gn:#34a374;
+  --rd:#e05252;
+  --sat:#4a90d9;
+  --sun:#e05252;
+  --sans:'Noto Sans JP',sans-serif;
+  --mono:'DM Mono',monospace;
+  /* store pastel backgrounds */
+  --s0:#e8f0fe; --h0:#4a73c4;  /* Sangu: periwinkle */
+  --s1:#e6f4ea; --h1:#3d8c5c;  /* Momo: sage green */
+  --s2:#fef9e6; --h2:#c49a1a;  /* Meals: warm yellow */
+  --s3:#fdecea; --h3:#c0503a;  /* B1: dusty rose */
+  --s4:#f0eafd; --h4:#7a5abf;  /* Shirokane: lavender */
+  --s5:#e6f7f0; --h5:#2e8a68;  /* Matsudo: mint */
+  --s6:#e8f0fe; --h6:#3a66b0;  /* Hatsudai: sky */
+  --s7:#eaf7e8; --h7:#3a8f42;  /* Yasumi: fresh green */
+  --s8:#fef5e6; --h8:#c07830;  /* Minami: peach */
+  --s9:#fde8f0; --h9:#b04878;  /* Katsu: pink */
+  --s10:#e6f5f2;--h10:#2e8878; /* Kitchen: seafoam */
+  --s11:#f5f0e8;--h11:#8a7050; /* Hokkaido: linen */
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--tx);font-size:13px;min-height:100vh;}
+
+/* ── NAV ── */
+.nav{display:flex;background:var(--sur);border-bottom:1px solid var(--bd);align-items:stretch;flex-wrap:wrap;padding:0 8px;}
+.nav-ttl{padding:0 14px;display:flex;align-items:center;font-size:15px;font-weight:700;color:var(--ac);border-right:1px solid var(--bd);margin-right:4px;}
+.nav button{padding:12px 14px;color:var(--tx2);border:none;background:none;cursor:pointer;font-size:12px;font-family:var(--sans);border-bottom:3px solid transparent;white-space:nowrap;font-weight:500;}
+.nav button:hover{color:var(--ac);}
+.nav button.on{color:var(--ac);border-bottom-color:var(--ac);font-weight:700;}
+#savetag{margin-left:auto;padding:0 12px;font-size:11px;color:var(--tx3);align-self:center;}
+
+/* ── PAGES ── */
+.pg{display:none;} .pg.on{display:block;}
+.wrap{padding:20px;max-width:1200px;}
+.ph{display:flex;align-items:center;gap:10px;padding:16px 20px 12px;border-bottom:1px solid var(--bd);margin-bottom:0;}
+.ph h2{font-size:15px;font-weight:700;color:var(--tx);}
+.ph small{font-size:11px;color:var(--tx3);}
+
+/* ── BUTTONS ── */
+.btn{padding:7px 16px;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-family:var(--sans);font-weight:500;transition:.12s;}
+.btn-p{background:var(--ac);color:#fff;} .btn-p:hover{opacity:.88;}
+.btn-s{background:var(--sur);color:var(--ac);border:1px solid var(--bd2);} .btn-s:hover{background:var(--ac-light);}
+.btn-d{background:#fff0f0;color:var(--rd);border:1px solid #f5c6c6;font-size:11px;padding:5px 10px;}
+
+/* ════ PAGE 0: CHAT FLOW ════ */
+.chat-area{display:flex;flex-direction:column;gap:14px;padding:20px;max-width:700px;}
+.bubble{border-radius:14px;padding:12px 16px;max-width:90%;font-size:13px;line-height:1.6;}
+.bubble-bot{background:var(--sur);border:1px solid var(--bd);align-self:flex-start;color:var(--tx);}
+.bubble-user{background:var(--ac-light);border:1px solid #c5d8fa;align-self:flex-end;color:var(--tx);}
+.bubble-bot .bot-label{font-size:10px;color:var(--tx3);margin-bottom:4px;font-weight:600;letter-spacing:.04em;}
+.chat-choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+.chat-btn{padding:6px 14px;border:1.5px solid var(--ac);border-radius:20px;background:#fff;color:var(--ac);cursor:pointer;font-size:12px;font-family:var(--sans);font-weight:500;}
+.chat-btn:hover{background:var(--ac);color:#fff;}
+.chat-input-row{display:flex;gap:8px;align-items:center;padding:0 20px 20px;max-width:700px;}
+.chat-input-row input,.chat-input-row select{flex:1;height:36px;border:1.5px solid var(--bd2);border-radius:8px;padding:0 10px;font-size:13px;font-family:var(--sans);background:#fff;color:var(--tx);outline:none;}
+.chat-input-row input:focus,.chat-input-row select:focus{border-color:var(--ac);}
+.chat-send{padding:0 18px;height:36px;border:none;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer;font-size:13px;font-family:var(--sans);font-weight:600;}
+
+/* ════ PAGE 1: SHIFT TABLE ════ */
+.day-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--bd);}
+.dtab{padding:5px 13px;border:1.5px solid var(--bd2);border-radius:20px;background:#fff;cursor:pointer;font-size:12px;color:var(--tx2);font-family:var(--sans);font-weight:500;}
+.dtab.on{background:var(--ac);color:#fff;border-color:var(--ac);}
+.dtab.sat{color:var(--sat);border-color:var(--sat);}
+.dtab.on.sat{background:var(--sat);color:#fff;}
+.dtab.sun{color:var(--sun);border-color:var(--sun);}
+.dtab.on.sun{background:var(--sun);color:#fff;}
+.add-bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:10px 14px;background:#fff;border:1px solid var(--bd);border-radius:10px;margin-bottom:16px;}
+.add-bar label{font-size:11px;color:var(--tx2);display:flex;flex-direction:column;gap:3px;font-weight:500;}
+.add-bar input,.add-bar select{height:30px;border:1.5px solid var(--bd);border-radius:6px;padding:0 8px;font-size:12px;font-family:var(--sans);background:#fff;color:var(--tx);}
+.stbl{width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.stbl th{background:var(--tx);color:#fff;padding:8px 10px;text-align:left;font-size:11px;font-weight:600;white-space:nowrap;}
+.sth-store td{padding:5px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;}
+.srow td{padding:5px 10px;border-bottom:1px solid rgba(0,0,0,.04);vertical-align:middle;}
+.srow td input{width:100%;border:none;background:transparent;font-family:var(--sans);font-size:12px;color:var(--tx);outline:none;}
+.srow td input:focus{background:#fff;border-radius:4px;padding:0 5px;box-shadow:0 0 0 2px #5b8dee44;}
+.xbtn{background:none;border:none;cursor:pointer;color:var(--tx3);font-size:15px;padding:2px;line-height:1;width:22px;height:22px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;}
+.xbtn:hover{color:var(--rd);background:#fff0f0;}
+.addbtn{width:100%;padding:5px 10px;border:1.5px dashed var(--bd2);background:none;cursor:pointer;font-size:11px;color:var(--tx3);font-family:var(--sans);text-align:left;border-radius:0;}
+.addbtn:hover{color:var(--ac);border-color:var(--ac);}
+
+/* ════ PAGE 1: SHIFT TABLE ════ */
+.shift-layout{display:grid;grid-template-columns:1fr 200px;gap:14px;align-items:start;}
+.staff-panel{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;position:sticky;top:12px;}
+.staff-panel h3{font-size:12px;font-weight:700;color:var(--tx2);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--bd);}
+.staff-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.staff-chip{padding:3px 9px;border:1.5px solid var(--bd2);border-radius:20px;background:#fff;font-size:11px;color:var(--tx);cursor:pointer;font-weight:500;transition:.1s;}
+.staff-chip:hover{background:var(--ac);color:#fff;border-color:var(--ac);}
+.staff-chip.used{text-decoration:line-through;color:var(--tx3);border-color:var(--bd);cursor:default;background:var(--sur2);}
+.staff-chip.used:hover{background:var(--sur2);color:var(--tx3);border-color:var(--bd);}
+/* note manager */
+.note-mgr{margin-top:14px;padding-top:10px;border-top:1px solid var(--bd);}
+.note-mgr h3{font-size:12px;font-weight:700;color:var(--tx2);margin-bottom:6px;}
+.note-list{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;}
+.note-chip{display:flex;align-items:center;gap:3px;padding:2px 7px 2px 9px;border:1.5px solid var(--bd2);border-radius:20px;background:#fff;font-size:11px;cursor:default;}
+.note-chip .nc-x{cursor:pointer;color:var(--tx3);font-size:13px;line-height:1;padding:0 1px;}
+.note-chip .nc-x:hover{color:var(--rd);}
+.note-add-row{display:flex;gap:4px;}
+.note-add-row input{flex:1;height:26px;border:1.5px solid var(--bd);border-radius:5px;padding:0 7px;font-size:11px;font-family:var(--sans);}
+.note-add-row button{padding:0 10px;height:26px;border:none;border-radius:5px;background:var(--ac);color:#fff;cursor:pointer;font-size:11px;}
+
+/* ════ PAGE 2: MESSAGES ════ */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+.mcard{background:#fff;border:1px solid var(--bd);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--ac-light);border-bottom:1px solid var(--bd);}
+.mname{font-weight:700;font-size:13px;color:var(--ac);}
+.cbtn{padding:4px 12px;border:1.5px solid var(--ac);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--ac);font-family:var(--sans);font-weight:600;}
+.cbtn:hover{background:var(--ac);color:#fff;}
+.cbtn.done{background:var(--gn);color:#fff;border-color:var(--gn);}
+.mbody{padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:2;}
+.mdate{color:var(--tx2);}
+
+/* ════ PAGE 3: PDF ════ */
+.p2acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.pdf-block{margin-bottom:24px;}
+.pdf-block-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.store-checks{display:flex;gap:5px;flex-wrap:wrap;}
+.store-ck{display:flex;align-items:center;gap:3px;font-size:11px;cursor:pointer;padding:3px 8px;border:1.5px solid var(--bd2);border-radius:5px;background:#fff;font-weight:500;}
+.store-ck input{cursor:pointer;width:12px;height:12px;margin:0;accent-color:var(--ac);}
+.pdf-scroll{overflow-x:auto;width:100%;-webkit-overflow-scrolling:touch;}
+.pdf-tbl{border-collapse:collapse;white-space:nowrap;font-size:9px;}
+.pdf-tbl th,.pdf-tbl td{padding:2px 5px;border:1px solid rgba(0,0,0,.09);}
+.pdf-tbl .date-cell{font-size:10px;font-weight:700;text-align:center;vertical-align:middle;min-width:50px;padding:3px 7px;background:#2d3340;color:#fff;}
+.pdf-tbl .store-hd{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#fff;text-align:center;}
+.pdf-tbl .col-hd{font-size:7.5px;font-weight:600;color:#fff;white-space:nowrap;}
+.pdf-tbl .name-cell{font-weight:600;}
+.pdf-tbl .count-cell{font-size:9px;font-weight:700;color:#fff;background:#2d3340;padding:3px 8px;}
+
+/* ════ PAGE 4: SETTINGS ════ */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px;}
+.setting-card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.setting-card h4{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--tx);}
+.setting-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;}
+.setting-row label{flex:1;color:var(--tx2);}
+.setting-row input[type=number]{width:50px;height:26px;border:1.5px solid var(--bd);border-radius:5px;padding:0 6px;font-size:12px;text-align:center;}
+
+/* ════ PAGE 5: HISTORY ════ */
+.hist-entry{background:#fff;border:1px solid var(--bd);border-radius:10px;margin-bottom:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.hist-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--sur2);border-bottom:1px solid var(--bd);}
+
+/* print */
+@media print{
+  .nav,.ph,.day-bar,.add-bar,.p2acts,.pdf-block-hd,.store-checks,.chat-area,.chat-input-row,.shortage-bar{display:none!important;}
+  .pg{display:none!important;}
+  .pg#pg3,.pg#pg5{display:block!important;padding:4px;}
+  body{background:#fff;}
+  .pdf-block,.hist-entry{break-inside:avoid;margin-bottom:14px;}
+  .pdf-tbl th,.pdf-tbl td{border-color:#ccc!important;}
+  .pdf-tbl .date-cell,.pdf-tbl .store-hd,.pdf-tbl .col-hd,.pdf-tbl .count-cell{
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-ttl">✦ Shift</div>
+  <button onclick="goNav(0)">💬 作成</button>
+  <button class="on" onclick="goNav(1)">📋 シフト表</button>
+  <button onclick="goNav(2)">📩 メッセージ</button>
+  <button onclick="goNav(3)">🖨 PDF</button>
+  <button onclick="goNav(4)">⚙️ 設定</button>
+  <button onclick="goNav(5)">🗂 履歴</button>
+  <button onclick="goNav(6)">📌 デフォルト</button>
+  <button onclick="exportData()" style="margin-left:auto;background:#34a374;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-family:var(--sans);font-weight:600;">💾 バックアップ</button>
+  <button onclick="importData()" style="background:#fff;color:var(--ac);border:1.5px solid var(--ac);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-family:var(--sans);font-weight:600;margin-left:6px;">📂 復元</button>
+  <span id="savetag" style="margin-left:8px;">自動保存</span>
+</div>
+
+<div class="pg" id="pg0">
+  <div class="ph"><h2>シフト作成アシスタント</h2><small>質問に答えるだけでシフトが完成します</small></div>
+  <div id="chat" class="chat-area"></div>
+  <div class="chat-input-row" id="chatInputRow" style="display:none">
+    <input id="chatInput" placeholder="ここに入力..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">送信</button>
+  </div>
+</div>
+
+<!-- PAGE 1: SHIFT TABLE -->
+<div class="pg on" id="pg1">
+  <div class="ph"><h2>シフト表</h2><small>直接編集できます</small></div>
+  <div class="wrap">
+    <div class="add-bar">
+      <label>月<input type="number" id="inM" value="3" min="1" max="12" style="width:46px"></label>
+      <label>日<input type="number" id="inD" value="24" min="1" max="31" style="width:46px"></label>
+      <span style="font-size:11px;color:var(--tx3);">曜日は自動計算</span>
+      <button class="btn btn-p" onclick="addDay()">＋ 日付を追加</button>
+    </div>
+    <div class="day-bar" id="dayBar"></div>
+
+    <!-- スタッフ一覧（シフト表の上） -->
+    <div id="staffBar" style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap;">
+        <span style="font-size:11px;font-weight:700;color:var(--tx2);">👤 未割当スタッフ</span>
+        <span id="staffBarCount" style="font-size:11px;color:var(--tx3);"></span>
+        <button onclick="toggleStaffMgr()" style="margin-left:auto;padding:3px 10px;border:1.5px solid var(--bd2);border-radius:5px;background:#fff;cursor:pointer;font-size:11px;color:var(--tx2);font-family:var(--sans);">⚙️ スタッフ管理</button>
+      </div>
+      <div id="staffChips" class="staff-chips"></div>
+      <div id="staffBarEmpty" style="font-size:12px;color:var(--gn);display:none;">✅ 全スタッフがシフトに入っています</div>
+      <!-- Staff manager (hidden by default) -->
+      <div id="staffMgr" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);">
+        <div style="font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:6px;">スタッフ一覧を編集（×で削除）</div>
+        <div id="allStaffChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:6px;">
+          <input id="nameAddInp" placeholder="新しいスタッフ名を追加..." onkeydown="if(event.key==='Enter')addCustomName()"
+            style="flex:1;height:28px;border:1.5px solid var(--bd);border-radius:6px;padding:0 8px;font-size:12px;font-family:var(--sans);">
+          <button onclick="addCustomName()" style="padding:0 12px;height:28px;border:none;border-radius:6px;background:var(--ac);color:#fff;cursor:pointer;font-size:12px;font-family:var(--sans);">追加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Note一覧 -->
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap;">
+        <span style="font-size:11px;font-weight:700;color:var(--tx2);">📝 Note一覧</span>
+        <span style="font-size:11px;color:var(--tx3);">クリックで入力欄に挿入</span>
+      </div>
+      <div id="noteList" class="note-list"></div>
+      <div class="note-add-row" style="margin-top:6px;">
+        <input id="noteAddInp" placeholder="新しいNoteを追加..." onkeydown="if(event.key==='Enter')addCustomNote()">
+        <button onclick="addCustomNote()">追加</button>
+      </div>
+    </div>
+
+    <div id="shortage" style="display:none;background:#fff8f0;border:1.5px solid #f5c18a;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#a05010;"></div>
+    <table class="stbl">
+      <thead><tr>
+        <th style="width:120px">Name</th>
+        <th style="width:78px">Start</th>
+        <th style="width:78px">End</th>
+        <th>Note</th>
+        <th style="width:24px"></th>
+      </tr></thead>
+      <tbody id="sb"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PAGE 2: MESSAGES -->
+<div class="pg" id="pg2">
+  <div class="ph"><h2>送信メッセージ</h2><small>1人1回コピー → Viber / WhatsApp</small></div>
+  <div class="wrap">
+    <div id="mg" class="mgrid"></div>
+  </div>
+</div>
+
+<!-- PAGE 3: PDF -->
+<div class="pg" id="pg3">
+  <div class="ph"><h2>PDF出力</h2><small>店舗を選んで複数ブロック作成可</small></div>
+  <div class="wrap">
+    <div class="p2acts">
+      <button class="btn btn-p" onclick="window.print()">🖨 PDF保存 / 印刷</button>
+      <button class="btn btn-s" onclick="addPdfBlock()">＋ ブロック追加</button>
+    </div>
+    <div id="pdf-blocks"></div>
+  </div>
+</div>
+
+<!-- PAGE 4: SETTINGS -->
+<div class="pg" id="pg4">
+  <div class="ph"><h2>設定</h2><small>店舗ごとの最低人数</small></div>
+  <div class="wrap">
+    <p style="font-size:12px;color:var(--tx2);margin-bottom:8px;">各店舗・曜日ごとに必要な最低人数を設定してください。</p>
+    <div class="settings-grid" id="settingsGrid"></div>
+    <div style="margin-top:16px;"><button class="btn btn-p" onclick="saveSettings()">設定を保存</button></div>
+  </div>
+</div>
+
+<!-- PAGE 5: HISTORY -->
+<div class="pg" id="pg5">
+  <div class="ph"><h2>履歴</h2><small>削除した日付が自動保存されます</small></div>
+  <div class="wrap">
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button class="btn btn-p" onclick="window.print()">🖨 印刷</button>
+      <button class="btn btn-d" onclick="clearHist()">すべて削除</button>
+    </div>
+    <div id="hist-blocks"></div>
+  </div>
+</div>
+
+<!-- PAGE 6: DEFAULT TEMPLATE -->
+<div class="pg" id="pg6">
+  <div class="ph"><h2>デフォルトシフト</h2><small>新しいシフトを作るときのベースになります</small></div>
+  <div class="wrap">
+    <p style="font-size:12px;color:var(--tx2);margin-bottom:14px;">スタッフごとに「いつもの店舗・時間・備考」を設定します。「デフォルトで作る」を選ぶとこの内容でシフトが自動作成されます。</p>
+    <div id="defaultEditor"></div>
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <button class="btn btn-p" onclick="saveDefaultTemplate()">💾 デフォルトを保存</button>
+      <button class="btn btn-s" onclick="previewDefault()">👁 プレビュー</button>
+    </div>
+    <div id="defaultPreview" style="margin-top:16px;display:none;"></div>
+  </div>
+</div>
+
+<script>
+// ════ CONSTANTS ════
+const NEP={MON:'सोमबार',TUE:'मंगलबार',WED:'बुधबार',THU:'बिहिबार',FRI:'शुक्रबार',SAT:'शनिबार',SUN:'आइतबार'};
+const ALL=['Sangu','Momo','Meals','B1','Shirokane','Matsudo','Hatsudai','Yasumi','Minamisenju','Car Katsuda','Kitchen Car 1','Hokkaido'];
+const DN={Sangu:'Sangubashi',Momo:'Momocave',Meals:'Meals',B1:'B1',Shirokane:'Shirokane',Matsudo:'Matsudo',Hatsudai:'Hatsudai',Yasumi:'Yasumi',Minamisenju:'Minami Senju','Car Katsuda':'Katsutadai','Kitchen Car 1':'Kitchen Car',Hokkaido:'Hokkaido'};
+// Soft, muted pastel palette — backgrounds and headers
+const BGS=['#edf2fb','#e8f5ec','#fdf8ec','#fceae8','#f0ebfb','#e8f7f3','#eaf1fb','#eafaf0','#fdf5e8','#fbe8f3','#e8f8f5','#f5f0ea'];
+const HDS=['#7090c8','#5a9e72','#b8920a','#b86050','#9070c0','#3d9878','#5080b8','#42a060','#c08830','#c05890','#3a9888','#907860'];
+function bg(i){return BGS[i]||'#f5f5f5';}
+function hd(i){return HDS[i]||'#888';}
+const HOLIDAYS=new Set(['1/1','1/13','2/11','2/23','2/24','3/20','3/21','4/29','5/3','5/4','5/5','5/6','7/21','8/11','9/15','9/23','10/13','11/3','11/23','11/24']);
+const NAMES_DEFAULT=['Amrit','Bhattarai','Budhathoki','Darai','Dinesh','Gobinda','Gopal','Limbu','Manoj','Miraj','Narayan','Naresh','Pawar','Preetam','Rajan','Ram','Resham','Roshan','Sachin','Shaikh','Sharma','Sop','Suraj','Wastaw'];
+const TIMES=['4:30am','5:00am','6:00am','7:00am','8:00am','8:30am','9:00am','9:30am','10:00am','10:30am','11:00am','12:00pm','1:00pm','2:00pm','2:30pm','3:00pm','3:30pm','4:00pm','4:30pm','5:00pm','6:00pm','7:00pm','8:00pm','9:00pm','9:30pm','10:00pm','10:30pm','11:00pm','0:00am','1:00am','2:00am'];
+const NOTES_DEFAULT=['qk','1.5hrs','1.5hrs qk','2:30-4','3:30-5','4:30-7','2pm-3','Gravy Packing','Gravy pack','Cabbage','Pyaji Boil','9:30到着','Budha out','飛行機','AM休','JAL','2-3pm close','close'];
+
+// ════ STATE ════
+let DAYS=[],S={},curD=null,HISTORY=[],pdfBlocks=[{id:1,stores:new Set(ALL)}];
+let MINSTAFF={};
+let CUSTOM_NOTES=[...NOTES_DEFAULT];
+let CUSTOM_NAMES=[...NAMES_DEFAULT]; // user-editable staff list
+
+function mk(n,s,e,no){return{name:n||'',start:s||'',end:e||'',notes:no||''};}
+
+// DEFAULT_TEMPLATE: {store: [{name,start,end,notes}]}
+// Built from the photo data
+const DEFAULT_TEMPLATE_INIT={
+  Sangu:[mk('Sharma','11:00am','1:00am'),mk('Preetam','8:00am','9:00pm'),mk('Manoj','11:00am','0:00am'),mk('Bhattarai','9:30am','11:00am','1.5hrs'),mk('Bhattarai','4:30pm','10:00pm')],
+  Momo:[mk('Shaikh','5:00pm','11:00pm')],
+  Meals:[mk('Shaikh','9:30am','2:00pm'),mk('Roshan','12:00pm','1:00am'),mk('Narayan','10:00am','11:00pm'),mk('Gopal','9:00am','10:00pm'),mk('Miraj','11:00am','1:00am')],
+  B1:[mk('Dhyan Singh','9:00am','2:30pm'),mk('Bhattarai','11:00am','2:00pm')],
+  Shirokane:[mk('Naresh','10:00am','5:00pm')],
+  Matsudo:[mk('Resham','10:00am','5:00pm'),mk('Suraj','9:00am','5:00pm'),mk('Sachin','9:00am','5:00pm')],
+  Hatsudai:[mk('Budhathoki','9:00am','5:00pm','飛行機'),mk('Dhyan Singh','9:00am','5:00pm','Gravy'),mk('Sop','9:00am','5:00pm','直し')],
+  Yasumi:[mk('Limbu','9:00am','5:00pm'),mk('Wastaw','9:00am','5:00pm'),mk('Gobinda','9:00am','5:00pm')],
+  Minamisenju:[mk('Pawar','9:00am','5:00pm')],
+  'Car Katsuda':[],
+  'Kitchen Car 1':[],
+  Hokkaido:[mk('Amrit','9:00am','5:00pm'),mk('Rajan','9:00am','5:00pm'),mk('Ram','9:00am','5:00pm'),mk('Darai','9:00am','5:00pm'),mk('Dinesh','9:00am','5:00pm')]
+};
+let DEFAULT_TEMPLATE=JSON.parse(JSON.stringify(DEFAULT_TEMPLATE_INIT));
+
+function key(mo,d){return mo+'/'+d;}
+function key(mo,d){return mo+'/'+d;}
+function si(st){return ALL.indexOf(st);}
+function tf(s,e){if(s&&e)return s+'–'+e;if(s)return s+'〜';return '';}
+function dayClass(day,k){
+  const[mo,d]=k.split('/');
+  if(HOLIDAYS.has(parseInt(mo)+'/'+parseInt(d))||day==='SUN')return'sun';
+  if(day==='SAT')return'sat';
+  return '';
+}
+function dateTxCol(day,k){
+  const c=dayClass(day,k);
+  if(c==='sun')return'#e05252';
+  if(c==='sat')return'#4a90d9';
+  return'#fff';
+}
+
+// ════ LOCALSTORAGE ════
+const SK='shiftmgr_v3';
+function save(){
+  const pdfSnap=pdfBlocks.map(b=>({id:b.id,stores:[...b.stores]}));
+  try{localStorage.setItem(SK,JSON.stringify({DAYS,S,HISTORY,MINSTAFF,pdfBlocks:pdfSnap,CUSTOM_NOTES,CUSTOM_NAMES,DEFAULT_TEMPLATE}));}catch(e){}
+  const t=document.getElementById('savetag');
+  if(t){t.textContent='💾 保存済';clearTimeout(t._tm);
+    t._tm=setTimeout(()=>{t.textContent='自動保存';},1500);}
+}
+function load(){
+  try{
+    const r=localStorage.getItem(SK);if(!r)return false;
+    const p=JSON.parse(r);
+    DAYS.length=0;p.DAYS.forEach(x=>DAYS.push(x));
+    Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,p.S);
+    HISTORY.length=0;(p.HISTORY||[]).forEach(x=>HISTORY.push(x));
+    Object.assign(MINSTAFF,p.MINSTAFF||{});
+    if(p.pdfBlocks){pdfBlocks.length=0;p.pdfBlocks.forEach(b=>pdfBlocks.push({id:b.id,stores:new Set(b.stores)}));}
+    if(p.CUSTOM_NOTES){CUSTOM_NOTES.length=0;p.CUSTOM_NOTES.forEach(x=>CUSTOM_NOTES.push(x));}
+    if(p.CUSTOM_NAMES){CUSTOM_NAMES.length=0;p.CUSTOM_NAMES.forEach(x=>CUSTOM_NAMES.push(x));}
+    if(p.DEFAULT_TEMPLATE){Object.keys(DEFAULT_TEMPLATE).forEach(k=>delete DEFAULT_TEMPLATE[k]);Object.assign(DEFAULT_TEMPLATE,p.DEFAULT_TEMPLATE);}
+    return true;
+  }catch(e){return false;}
+}
+
+// ════ DATALISTS ════
+function injectDataLists(){
+  ['dl-names','dl-notes'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
+  if(!document.getElementById('dl-times')){
+    const dl=document.createElement('datalist');dl.id='dl-times';
+    TIMES.forEach(v=>{const o=document.createElement('option');o.value=v;dl.appendChild(o);});
+    document.body.appendChild(dl);
+  }
+  const mkDl=(id,arr)=>{
+    const dl=document.createElement('datalist');dl.id=id;
+    arr.forEach(v=>{const o=document.createElement('option');o.value=v;dl.appendChild(o);});
+    document.body.appendChild(dl);
+  };
+  mkDl('dl-names',CUSTOM_NAMES);
+  mkDl('dl-notes',CUSTOM_NOTES);
+}
+
+// ════ NAV ════
+function goNav(n){
+  document.querySelectorAll('.pg').forEach((p,i)=>p.classList.toggle('on',i===n));
+  document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('on',i===n));
+  if(n===0)startChat();
+  if(n===1){renderDayBar();render0shift();}
+  if(n===2)render1msg();
+  if(n===3)render2pdf();
+  if(n===4)renderSettings();
+  if(n===5)renderHist();
+  if(n===6)renderDefaultEditor();
+}
+
+// ════ PAGE 0: CHAT ASSISTANT ════
+let chatStep=0,chatWeek={mo:null,startD:null,days:[]},pendingDay=null;
+const WEEKDAYS=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+
+function bot(html,choices){
+  const area=document.getElementById('chat');
+  const div=document.createElement('div');
+  div.className='bubble bubble-bot';
+  div.innerHTML='<div class="bot-label">Shift AI</div>'+html;
+  if(choices&&choices.length){
+    const row=document.createElement('div');row.className='chat-choices';
+    choices.forEach(({label,cb})=>{
+      const b=document.createElement('button');b.className='chat-btn';b.textContent=label;
+      b.onclick=()=>{userSay(label);cb();};row.appendChild(b);
+    });
+    div.appendChild(row);
+  }
+  area.appendChild(div);area.scrollTop=area.scrollHeight;
+}
+function userSay(txt){
+  const area=document.getElementById('chat');
+  const div=document.createElement('div');
+  div.className='bubble bubble-user';div.textContent=txt;
+  area.appendChild(div);area.scrollTop=area.scrollHeight;
+}
+function showChatInput(placeholder,cb){
+  const row=document.getElementById('chatInputRow');
+  const inp=document.getElementById('chatInput');
+  row.style.display='flex';inp.placeholder=placeholder||'';inp.value='';inp.focus();
+  inp._cb=cb;
+}
+function hideChatInput(){document.getElementById('chatInputRow').style.display='none';}
+function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const v=inp.value.trim();if(!v)return;
+  if(inp._cb){userSay(v);inp._cb(v);inp.value='';}
+}
+
+function startChat(){
+  document.getElementById('chat').innerHTML='';
+  chatStep=0;chatWeek={mo:null,startD:null,days:[]};
+  // Step 1: ask what month/date
+  bot('こんにちは！<br>次のシフトを作りましょう。<br><strong>何月何日から</strong>のシフトを作りますか？'
+    +'<br><span style="font-size:11px;color:#9ca3af">例: 3/26 から1週間</span>');
+  showChatInput('例: 3/26',val=>{
+    const m=val.match(/(\d{1,2})[\/\-](\d{1,2})/);
+    if(!m){bot('日付の形式が合っていません。例: 3/26 と入力してください。');showChatInput('例: 3/26',arguments.callee);return;}
+    chatWeek.mo=parseInt(m[1]);chatWeek.startD=parseInt(m[2]);
+    askDayCount();
+  });
+}
+
+function askDayCount(){
+  bot('何日分のシフトを作りますか？',
+    [1,2,3,4,5,6,7].map(n=>({label:n+'日分',cb:()=>askDays(n)}))
+  );hideChatInput();
+}
+
+function askDays(n){
+  chatWeek.days=[];
+  const dayNames=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const startDate=new Date(2026,chatWeek.mo-1,chatWeek.startD);
+  for(let i=0;i<n;i++){
+    const dt=new Date(startDate);
+    dt.setDate(dt.getDate()+i);
+    const mo=dt.getMonth()+1;
+    const d=dt.getDate();
+    const dy=dayNames[dt.getDay()];
+    chatWeek.days.push({mo,d,day:dy});
+  }
+  const dateList=chatWeek.days.map(({mo,d,day})=>'<strong>'+mo+'/'+d+'</strong>('+NEP[day].slice(0,3)+')').join('、');
+  bot(dateList+'<br>のシフトを作ります。<br><br>ベースを選んでください：',
+    [{label:'📋 先週と同じ',cb:()=>copyLastWeek()},
+     {label:'📌 デフォルトで作る',cb:()=>applyDefault()},
+     {label:'✏️ ゼロから入力',cb:()=>startFresh()}]);
+  hideChatInput();
+}
+
+function copyLastWeek(){
+  // Build map: day-of-week → most recent existing day
+  const existingByDay={};
+  [...DAYS]
+    .sort((a,b)=>a.month!==b.month?a.month-b.month:a.date-b.date)
+    .forEach(d=>{ existingByDay[d.day]=d; }); // later = more recent overwrites
+
+  let copied=0;
+  chatWeek.days.forEach((nd)=>{
+    const k=key(nd.mo,nd.d);
+    // Add day if not exists
+    if(!DAYS.find(x=>x.key===k)){
+      DAYS.push({key:k,month:nd.mo,date:nd.d,day:nd.day});
+      S[k]={};ALL.forEach(st=>{S[k][st]=[];});
+    }
+    // Copy from same weekday
+    const ref=existingByDay[nd.day];
+    if(ref&&S[ref.key]&&ref.key!==k){
+      ALL.forEach(st=>{
+        S[k][st]=(S[ref.key][st]||[]).map(s=>({name:s.name,start:s.start,end:s.end,notes:s.notes}));
+      });
+      copied++;
+    }
+  });
+
+  DAYS.sort((a,b)=>a.month!==b.month?a.month-b.month:a.date-b.date);
+  curD=key(chatWeek.days[0].mo,chatWeek.days[0].d);
+  save();
+
+  const msg=copied>0
+    ? '先週のデータをコピーしました！✅（'+copied+'日分）<br><br>'
+    : '⚠️ コピー元のデータが見つかりませんでした。<br>シフト表で直接入力してください。<br><br>';
+
+  bot(msg
+    +'変更がある場合：<br>'
+    +'① <strong>文章で</strong>：「4/1のSanguのManojをSharmaに変更」<br>'
+    +'② <strong>シフト表で直接編集</strong>',
+    [{label:'📋 シフト表で確認・編集',cb:()=>{goNav(1);bot('シフト表を確認・編集してください。',
+      [{label:'✅ 完了・チェックへ',cb:()=>finishChat()}]);}},
+     {label:'変更なし・完了',cb:()=>finishChat()}]
+  );
+  showChatInput('変更内容を入力（例: 4/1のSanguのManojをSharmaに）',val=>handleChange(val));
+}
+
+function applyDefault(){
+  chatWeek.days.forEach((nd)=>{
+    const k=key(nd.mo,nd.d);
+    if(!DAYS.find(x=>x.key===k)){
+      DAYS.push({key:k,month:nd.mo,date:nd.d,day:nd.day});
+    }
+    S[k]={};
+    ALL.forEach(st=>{
+      S[k][st]=(DEFAULT_TEMPLATE[st]||[]).map(s=>({name:s.name,start:s.start,end:s.end,notes:s.notes}));
+    });
+  });
+  DAYS.sort((a,b)=>a.month!==b.month?a.month-b.month:a.date-b.date);
+  curD=key(chatWeek.days[0].mo,chatWeek.days[0].d);
+  save();
+  bot('デフォルトシフトを適用しました！✅<br>変更がある場合はシフト表で確認・編集してください。',
+    [{label:'📋 シフト表で確認・編集',cb:()=>{goNav(1);bot('シフト表を確認・編集してください。',
+      [{label:'✅ 完了・チェックへ',cb:()=>finishChat()}]);}},
+     {label:'変更なし・完了',cb:()=>finishChat()}]
+  );
+  showChatInput('変更内容を入力（例: 4/1のSanguのManojをSharmaに）',val=>handleChange(val));
+}
+
+async function handleChange(val){
+  if(!val.trim())return;
+  if(val.includes('完了')||val==='なし'){finishChat();return;}
+
+  // Show thinking
+  const area=document.getElementById('chat');
+  const thinking=document.createElement('div');
+  thinking.className='bubble bubble-bot';
+  thinking.innerHTML='<div class="bot-label">Shift AI</div><span style="color:var(--tx3)">解析中…</span>';
+  area.appendChild(thinking);area.scrollTop=area.scrollHeight;
+
+  // Build context of current shifts for Claude
+  const shiftSummary=chatWeek.days.map(({mo,d,day})=>{
+    const k=key(mo,d);
+    const lines=ALL.map(store=>{
+      const ents=(S[k][store]||[]).map(s=>s.name).filter(Boolean);
+      return ents.length?DN[store]+': '+ents.join(', '):null;
+    }).filter(Boolean);
+    return mo+'/'+d+'('+NEP[day].slice(0,3)+')\n'+lines.join('\n');
+  }).join('\n\n');
+
+  const prompt=`現在のシフト:\n${shiftSummary}\n\n店舗名の対応: ${ALL.map(s=>DN[s]+'=>'+s).join(', ')}\n\nユーザーの変更指示: "${val}"\n\n上記の変更指示を解析して、JSON配列で返してください。形式:\n[{"date":"3/26","store":"Sangu","action":"replace","oldName":"Manoj","newName":"Sharma"},{"date":"3/26","store":"B1","action":"add","name":"Preetam","start":"9:00am","end":""},...]\nactionは replace(名前変更), add(追加), remove(削除), time(時間変更) のどれか。JSONのみ返してください。`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await resp.json();
+    const text=data.content?.[0]?.text||'[]';
+    let changes=[];
+    try{changes=JSON.parse(text.match(/\[[\s\S]*\]/)?.[0]||'[]');}catch(e){}
+
+    thinking.remove();
+
+    if(!changes.length){
+      bot('変更内容を理解できませんでした。例のように書いてみてください。<br>例:「3/26のSanguのManojをSharmaに変更」');
+      showChatInput('変更内容または「完了」',v=>handleChange(v));
+      return;
+    }
+
+    // Apply changes
+    let applied=[];
+    changes.forEach(c=>{
+      const k=c.date;
+      if(!S[k]||!S[k][c.store])return;
+      if(c.action==='replace'&&c.oldName&&c.newName){
+        const idx=S[k][c.store].findIndex(s=>s.name===c.oldName);
+        if(idx>=0){S[k][c.store][idx].name=c.newName;applied.push(k+' '+DN[c.store]+': '+c.oldName+' → '+c.newName);}
+      }else if(c.action==='add'){
+        S[k][c.store].push(mk(c.name,c.start||'',c.end||'',c.notes||''));
+        applied.push(k+' '+DN[c.store]+': '+c.name+' を追加');
+      }else if(c.action==='remove'){
+        const before=S[k][c.store].length;
+        S[k][c.store]=S[k][c.store].filter(s=>s.name!==c.name);
+        if(S[k][c.store].length<before)applied.push(k+' '+DN[c.store]+': '+c.name+' を削除');
+      }else if(c.action==='time'){
+        const idx=S[k][c.store].findIndex(s=>s.name===c.name);
+        if(idx>=0){
+          if(c.start)S[k][c.store][idx].start=c.start;
+          if(c.end)S[k][c.store][idx].end=c.end;
+          applied.push(k+' '+DN[c.store]+': '+c.name+' の時間を変更');
+        }
+      }
+    });
+    save();
+
+    if(applied.length){
+      bot('以下の変更を適用しました：<br>'+applied.map(a=>'✅ '+a).join('<br>')+'<br><br>ほかに変更はありますか？',
+        [{label:'シフト表で確認',cb:()=>goNav(1)},{label:'完了',cb:()=>finishChat()}]);
+    }else{
+      bot('変更が見つかりませんでした。名前や日付を確認してください。');
+    }
+    showChatInput('続けて変更内容を入力、または「完了」',v=>handleChange(v));
+  }catch(err){
+    thinking.remove();
+    bot('エラーが発生しました。シフト表で直接編集してください。',
+      [{label:'シフト表へ',cb:()=>goNav(1)}]);
+  }
+}
+
+function finishChat(){
+  hideChatInput();
+  // Check shortages
+  const issues=checkShortages();
+  if(issues.length){
+    const list=issues.map(i=>`• ${i}`).join('<br>');
+    bot('シフトが完成しました！<br><br>⚠️ <strong>以下の不足が見つかりました：</strong><br>'+list+'<br><br>修正しますか？',
+      [{label:'シフト表で修正',cb:()=>goNav(1)},
+       {label:'このまま続ける',cb:()=>bot('了解です！メッセージタブからスタッフに送れます。',
+         [{label:'メッセージへ',cb:()=>goNav(2)},{label:'PDFへ',cb:()=>goNav(3)}])}]);
+  }else{
+    bot('シフトが完成しました！問題は見つかりませんでした。',
+      [{label:'メッセージを送る',cb:()=>goNav(2)},{label:'PDFを作る',cb:()=>goNav(3)}]);
+  }
+}
+
+function checkShortages(){
+  const issues=[];
+  DAYS.forEach(({key:k,day})=>{
+    ALL.forEach(store=>{
+      const min=(MINSTAFF[store]&&MINSTAFF[store][day])||0;
+      if(!min)return;
+      const count=(S[k][store]||[]).filter(s=>s.name.trim()).length;
+      if(count<min){
+        issues.push(`${k} ${DN[store]}：${count}人（最低${min}人必要）`);
+      }
+    });
+  });
+  return issues;
+}
+
+// ════ PAGE 1: SHIFT TABLE ════
+function renderDayBar(){
+  const el=document.getElementById('dayBar');el.innerHTML='';
+  DAYS.forEach(({key:k,day})=>{
+    const b=document.createElement('button');
+    const dc=dayClass(day,k);
+    b.className='dtab'+(k===curD?' on':'')+' '+dc;
+    b.textContent=k+' ('+NEP[day].slice(0,3)+')';
+    b.onclick=()=>{curD=k;renderDayBar();render0shift();};
+    el.appendChild(b);
+  });
+  if(curD){
+    const del=document.createElement('button');
+    del.className='btn btn-d';del.style.marginLeft='8px';
+    del.textContent='🗑 この日を削除';
+    del.onclick=()=>{
+      if(!confirm(curD+' を削除して履歴へ保存しますか？'))return;
+      const info=DAYS.find(x=>x.key===curD);
+      if(info) HISTORY.unshift({key:curD,day:info.day,archivedAt:new Date().toLocaleDateString('ja-JP'),stores:JSON.parse(JSON.stringify(S[curD]))});
+      DAYS=DAYS.filter(x=>x.key!==curD);delete S[curD];
+      curD=DAYS.length?DAYS[0].key:null;
+      save();renderDayBar();render0shift();
+    };
+    el.appendChild(del);
+  }
+}
+
+function render0shift(){
+  injectDataLists();
+  const tb=document.getElementById('sb');tb.innerHTML='';
+  // shortage check
+  const issues=checkShortages();
+  const sd=document.getElementById('shortage');
+  if(issues.length&&curD){
+    const dayIssues=issues.filter(i=>i.startsWith(curD));
+    if(dayIssues.length){sd.style.display='block';sd.innerHTML='<strong>⚠️ 人数不足</strong>'+dayIssues.map(i=>'<div>'+i+'</div>').join('');}
+    else sd.style.display='none';
+  }else sd.style.display='none';
+
+  if(!curD||!S[curD]){tb.innerHTML='<tr><td colspan="5" style="padding:16px;color:var(--tx3);">日付を追加してください</td></tr>';renderStaffPanel();renderNotePanel();return;}
+
+  // collect used names this day
+  const usedThisDay=new Set();
+  ALL.forEach(st=>{(S[curD][st]||[]).forEach(s=>{if(s.name.trim())usedThisDay.add(s.name.trim());});});
+
+  ALL.forEach(store=>{
+    const idx=si(store);const bgc=bg(idx),hdc=hd(idx);
+    // store header with unused staff chips inline
+    const usedInStore=new Set((S[curD][store]||[]).map(s=>s.name.trim()).filter(Boolean));
+    const unusedForStore=CUSTOM_NAMES.filter(n=>!usedInStore.has(n));
+    const hr=document.createElement('tr');hr.className='sth-store';
+    hr.innerHTML='<td colspan="5" style="background:'+hdc+';padding:5px 10px;">'
+      +'<span style="font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff;">'+DN[store]+'</span>'
+      +'</td>';
+    tb.appendChild(hr);
+    (S[curD][store]||[]).forEach((s,i)=>{
+      const tr=document.createElement('tr');tr.className='srow';
+      tr.dataset.k=curD;tr.dataset.st=store;tr.dataset.i=i;
+      const mkTd=(val,lid,ph,f)=>{
+        const td=document.createElement('td');td.style.background=bgc;
+        const inp=document.createElement('input');inp.className='einp';inp.dataset.f=f;
+        inp.setAttribute('list',lid);inp.value=val;inp.placeholder=ph;inp.autocomplete='off';
+        inp.addEventListener('focus',function(){this._p=this.value;this.value='';});
+        inp.addEventListener('blur',function(){
+          if(!this.value&&this._p!==undefined)this.value=this._p;
+          const tr2=this.closest('tr');if(!tr2)return;
+          const{k,st,i}=tr2.dataset;
+          if(S[k]&&S[k][st]&&S[k][st][+i]){
+            S[k][st][+i][f]=this.value;
+            // Auto-save new note to custom list
+            if(f==='notes'&&this.value.trim()&&!CUSTOM_NOTES.includes(this.value.trim())){
+              CUSTOM_NOTES.push(this.value.trim());
+              injectDataLists();renderNotePanel();
+            }
+          }
+          save();render0shift();
+        });
+        inp.addEventListener('input',function(){
+          const tr2=this.closest('tr');if(!tr2)return;
+          const{k,st,i}=tr2.dataset;
+          if(S[k]&&S[k][st]&&S[k][st][+i])S[k][st][+i][f]=this.value;
+        });
+        td.appendChild(inp);return td;
+      };
+      tr.appendChild(mkTd(s.name,'dl-names','Name','name'));
+      tr.appendChild(mkTd(s.start,'dl-times','9:00am','start'));
+      tr.appendChild(mkTd(s.end,'dl-times','5:00pm','end'));
+      tr.appendChild(mkTd(s.notes,'dl-notes','Note','notes'));
+      const tdx=document.createElement('td');tdx.style.background=bgc;
+      tdx.innerHTML='<button class="xbtn" data-action="del">×</button>';
+      tr.appendChild(tdx);tb.appendChild(tr);
+    });
+    const ar=document.createElement('tr');
+    ar.innerHTML='<td colspan="5" style="padding:0"><button class="addbtn" data-action="add" data-st="'+store+'">＋ 追加</button></td>';
+    tb.appendChild(ar);
+  });
+  renderStaffPanel();
+  renderNotePanel();
+}
+
+function renderStaffPanel(){
+  const el=document.getElementById('staffChips');if(!el)return;
+  const countEl=document.getElementById('staffBarCount');
+  const emptyEl=document.getElementById('staffBarEmpty');
+
+  const usedToday=new Set();
+  if(curD) ALL.forEach(st=>{(S[curD][st]||[]).forEach(s=>{if(s.name.trim())usedToday.add(s.name.trim());});});
+
+  const unused=CUSTOM_NAMES.filter(n=>!usedToday.has(n));
+  el.innerHTML='';
+
+  if(unused.length===0){
+    if(emptyEl)emptyEl.style.display='block';
+    if(countEl)countEl.textContent='';
+  } else {
+    if(emptyEl)emptyEl.style.display='none';
+    if(countEl)countEl.textContent=unused.length+'人未割当';
+    unused.forEach(name=>{
+      const chip=document.createElement('span');
+      chip.className='staff-chip';chip.textContent=name;
+      chip.onclick=()=>quickAddStaff(name);
+      el.appendChild(chip);
+    });
+  }
+
+  // update all-staff management list
+  const allEl=document.getElementById('allStaffChips');if(!allEl)return;
+  allEl.innerHTML='';
+  [...CUSTOM_NAMES].sort().forEach(name=>{
+    const chip=document.createElement('span');
+    chip.style.cssText='display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 10px;border:1.5px solid var(--bd2);border-radius:20px;background:#fff;font-size:11px;';
+    const xBtn=document.createElement('span');
+    xBtn.textContent='×';
+    xBtn.style.cssText='cursor:pointer;color:var(--tx3);font-size:13px;padding:0 2px;line-height:1;';
+    xBtn.onmouseover=()=>xBtn.style.color='#e05252';
+    xBtn.onmouseout=()=>xBtn.style.color='';
+    xBtn.onclick=()=>deleteStaff(name);
+    chip.appendChild(document.createTextNode(name));
+    chip.appendChild(xBtn);
+    allEl.appendChild(chip);
+  });
+  injectDataLists();
+}
+
+function toggleStaffMgr(){
+  const el=document.getElementById('staffMgr');
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function addCustomName(){
+  const inp=document.getElementById('nameAddInp');
+  const v=inp.value.trim();if(!v)return;
+  if(!CUSTOM_NAMES.includes(v)){
+    CUSTOM_NAMES.push(v);CUSTOM_NAMES.sort();
+    save();renderStaffPanel();
+  }
+  inp.value='';
+}
+
+function deleteStaff(name){
+  if(!confirm(name+' をスタッフ一覧から削除しますか？\n（シフトに入力済みのデータは消えません）'))return;
+  const i=CUSTOM_NAMES.indexOf(name);
+  if(i>=0){CUSTOM_NAMES.splice(i,1);save();renderStaffPanel();}
+}
+
+function quickAddStaff(name){
+  if(!curD)return;
+  // Show a small overlay to pick store
+  const existing=document.getElementById('quickPicker');if(existing)existing.remove();
+  const picker=document.createElement('div');
+  picker.id='quickPicker';
+  picker.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:1.5px solid var(--bd);border-radius:12px;padding:16px;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.15);min-width:260px;';
+  picker.innerHTML='<div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--tx);">'+name+' をどの店舗に追加？</div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:6px;">'
+    +ALL.map(store=>'<button onclick="doQuickAdd(\''+name+'\',\''+store+'\')" style="padding:5px 11px;border:1.5px solid var(--bd2);border-radius:6px;background:#fff;cursor:pointer;font-size:12px;font-family:var(--sans);font-weight:500;">'+DN[store]+'</button>').join('')
+    +'</div>'
+    +'<button onclick="document.getElementById(\'quickPicker\').remove()" style="margin-top:10px;width:100%;padding:6px;border:none;border-radius:6px;background:var(--sur2);cursor:pointer;font-size:12px;font-family:var(--sans);">キャンセル</button>';
+  document.body.appendChild(picker);
+}
+
+function doQuickAdd(name,store){
+  const existing=document.getElementById('quickPicker');if(existing)existing.remove();
+  if(!curD||!S[curD][store])return;
+  S[curD][store].push(mk(name,'','',''));
+  save();renderDayBar();render0shift();
+}
+
+function renderNotePanel(){
+  const el=document.getElementById('noteList');if(!el)return;
+  el.innerHTML='';
+  CUSTOM_NOTES.forEach((note,i)=>{
+    const chip=document.createElement('span');chip.className='note-chip';
+    chip.innerHTML='<span>'+note+'</span><span class="nc-x" onclick="deleteNote('+i+')">×</span>';
+    el.appendChild(chip);
+  });
+}
+
+function addCustomNote(){
+  const inp=document.getElementById('noteAddInp');
+  const v=inp.value.trim();if(!v)return;
+  if(!CUSTOM_NOTES.includes(v)){CUSTOM_NOTES.push(v);injectDataLists();renderNotePanel();save();}
+  inp.value='';
+}
+
+function deleteNote(i){
+  CUSTOM_NOTES.splice(i,1);
+  injectDataLists();renderNotePanel();save();
+}
+
+document.getElementById('sb').addEventListener('click',e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  if(btn.dataset.action==='del'){
+    const{k,st,i}=btn.closest('tr').dataset;
+    S[k][st].splice(+i,1);save();renderDayBar();render0shift();
+  }
+  if(btn.dataset.action==='add'){
+    const st=btn.dataset.st;
+    S[curD][st].push(mk(''));save();render0shift();
+  }
+});
+
+function addDay(){
+  const mo=parseInt(document.getElementById('inM').value);
+  const d=parseInt(document.getElementById('inD').value);
+  if(!mo||!d)return;
+  const k=key(mo,d);
+  if(DAYS.find(x=>x.key===k)){alert('この日付はすでにあります');return;}
+  // Auto-calculate day of week
+  const dayNames=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const dt=new Date(2026,mo-1,d);
+  const dy=dayNames[dt.getDay()];
+  DAYS.push({key:k,month:mo,date:d,day:dy});
+  DAYS.sort((a,b)=>a.month!==b.month?a.month-b.month:a.date-b.date);
+  S[k]={};ALL.forEach(st=>{S[k][st]=[];});
+  document.getElementById('inD').value=d+1;curD=k;
+  save();renderDayBar();render0shift();
+}
+
+// ════ PAGE 2: MESSAGES ════
+function render1msg(){
+  const grid=document.getElementById('mg');grid.innerHTML='';
+  const byStaff={};
+  DAYS.forEach(({key:k,day})=>{
+    ALL.forEach(store=>{
+      (S[k][store]||[]).forEach(s=>{
+        const n=s.name.trim();if(!n)return;
+        if(!byStaff[n])byStaff[n]=[];
+        byStaff[n].push({k,day,store,start:s.start,end:s.end,notes:s.notes});
+      });
+    });
+  });
+  const names=Object.keys(byStaff).sort();
+  if(!names.length){grid.innerHTML='<p style="color:var(--tx3);padding:16px;">スタッフが入力されていません</p>';return;}
+  names.forEach(name=>{
+    const byDay={};
+    byStaff[name].forEach(e=>{if(!byDay[e.k])byDay[e.k]={day:e.day,ents:[]};byDay[e.k].ents.push(e);});
+    const keys=Object.keys(byDay).sort((a,b)=>{const[am,ad]=a.split('/').map(Number),[bm,bd]=b.split('/').map(Number);return am!==bm?am-bm:ad-bd;});
+    let txt=name+'\n';let body='';
+    keys.forEach(k=>{
+      const{day,ents}=byDay[k];const nep=NEP[day];
+      ents.sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'));
+      txt+=k+' ('+nep+')\n';
+      body+='<div class="mdate">'+k+' ('+nep+')</div>';
+      ents.forEach(({store,start,end,notes})=>{
+        const t=tf(start,end);const n=notes?' ('+notes+')':'';
+        txt+=DN[store]+(t?' '+t:'')+n+'\n';
+        body+='<div>'+DN[store]+(t?' <span style="color:#6b7280">'+t+'</span>':'')+(n?'<span style="color:#9ca3af;font-size:10px;"> '+n+'</span>':'')+'</div>';
+      });
+    });
+    const safe=txt.trim().replace(/\\/g,'\\\\').replace(/`/g,'\\`');
+    const card=document.createElement('div');card.className='mcard';
+    card.innerHTML='<div class="mhead"><span class="mname">'+name+'</span><button class="cbtn" onclick="cp(this,`'+safe+'`)">コピー</button></div><div class="mbody">'+body+'</div>';
+    grid.appendChild(card);
+  });
+}
+
+// ════ PAGE 3: PDF ════
+function render2pdf(){
+  const cont=document.getElementById('pdf-blocks');cont.innerHTML='';
+  const PA='-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+  pdfBlocks.forEach((block,bi)=>{
+    const div=document.createElement('div');div.className='pdf-block';
+    let ckHtml='<div class="pdf-block-hd"><strong style="color:var(--ac)">PDF '+(bi+1)+'</strong><div class="store-checks">';
+    ALL.forEach(store=>{
+      const chk=block.stores.has(store)?'checked':'';
+      ckHtml+='<label class="store-ck"><input type="checkbox" '+chk+' onchange="togglePdfStore('+bi+',\''+store+'\',this.checked)"> '+DN[store]+'</label>';
+    });
+    ckHtml+='</div>';
+    if(bi>0)ckHtml+='<button class="btn btn-d" onclick="removePdfBlock('+bi+')" style="margin-left:auto;">削除</button>';
+    ckHtml+='</div>';
+    const sel=ALL.filter(st=>block.stores.has(st));
+    let th1='<tr><th class="date-cell" style="'+PA+'"></th>';
+    let th2='<tr><th style="background:#2d3340;border:none;"></th>';
+    sel.forEach(store=>{
+      const hdc=hd(si(store));
+      th1+='<th colspan="4" class="store-hd" style="background:'+hdc+';'+PA+'">'+DN[store]+'</th>';
+      ['Name','Start','End','Note'].forEach(l=>{
+        th2+='<th class="col-hd" style="background:'+hdc+'bb;'+PA+'">'+l+'</th>';
+      });
+    });
+    th1+='</tr>';th2+='</tr>';
+    let rows='';
+    DAYS.forEach(({key:k,day})=>{
+      const nep=NEP[day];const dtx=dateTxCol(day,k);
+      const se={};sel.forEach(st=>{se[st]=(S[k][st]||[]).filter(s=>s.name.trim());});
+      const nr=Math.max(1,...sel.map(st=>se[st].length));
+      for(let ri=0;ri<nr;ri++){
+        let row='';
+        if(ri===0){
+          row+='<td rowspan="'+nr+'" class="date-cell" style="'+PA+'">'
+            +'<span style="color:'+dtx+';font-weight:700;">'+k+'</span>'
+            +'<br><span style="color:'+dtx+';font-size:8px;">'+nep+'</span></td>';
+        }
+        sel.forEach(store=>{
+          const bgc=bg(si(store));const s=se[store][ri];
+          if(s){
+            row+='<td class="name-cell" style="background:'+bgc+';'+PA+'">'+s.name+'</td>'
+               +'<td style="background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.start||'')+'</td>'
+               +'<td style="background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.end||'')+'</td>'
+               +'<td style="color:#555;background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.notes||'')+'</td>';
+          }else{
+            row+='<td colspan="4" style="background:'+bgc+';'+PA+'"></td>';
+          }
+        });
+        rows+='<tr style="'+(ri===nr-1?'border-bottom:2px solid rgba(0,0,0,.12);':'')+'">'+row+'</tr>';
+      }
+      const uniq=new Set();sel.forEach(st=>{(S[k][st]||[]).forEach(s=>{if(s.name.trim())uniq.add(s.name.trim());});});
+      rows+='<tr><td class="count-cell" style="'+PA+'">計</td><td colspan="'+(sel.length*4)+'" class="count-cell" style="'+PA+'">合計 '+uniq.size+' 人（重複なし）</td></tr>';
+    });
+    const tbl='<div class="pdf-scroll"><table class="pdf-tbl"><thead>'+th1+th2+'</thead><tbody>'+rows+'</tbody></table></div>';
+    div.innerHTML=ckHtml+tbl;cont.appendChild(div);
+  });
+  const ab=document.createElement('button');ab.className='btn btn-s';ab.style.marginTop='4px';
+  ab.textContent='＋ ブロックを追加';ab.onclick=addPdfBlock;cont.appendChild(ab);
+}
+function togglePdfStore(bi,store,checked){if(checked)pdfBlocks[bi].stores.add(store);else pdfBlocks[bi].stores.delete(store);save();render2pdf();}
+function addPdfBlock(){pdfBlocks.push({id:Date.now(),stores:new Set(ALL)});render2pdf();}
+function removePdfBlock(bi){pdfBlocks.splice(bi,1);render2pdf();}
+
+// ════ PAGE 4: SETTINGS ════
+function renderSettings(){
+  const grid=document.getElementById('settingsGrid');grid.innerHTML='';
+  ALL.forEach(store=>{
+    const idx=si(store);const bgc=bg(idx);const hdc=hd(idx);
+    const card=document.createElement('div');card.className='setting-card';
+    card.style.borderTop='3px solid'+hdc;
+    let inner='<h4>'+DN[store]+'</h4>';
+    ['MON','TUE','WED','THU','FRI','SAT','SUN'].forEach(day=>{
+      const val=(MINSTAFF[store]&&MINSTAFF[store][day])||0;
+      inner+='<div class="setting-row"><label>'+NEP[day].slice(0,3)+'</label>'
+        +'<input type="number" min="0" max="20" value="'+val
+        +'" data-store="'+store+'" data-day="'+day+'"></div>';
+    });
+    card.innerHTML=inner;grid.appendChild(card);
+  });
+}
+function saveSettings(){
+  document.querySelectorAll('.setting-card input[type=number]').forEach(inp=>{
+    const{store,day}=inp.dataset;
+    if(!MINSTAFF[store])MINSTAFF[store]={};
+    MINSTAFF[store][day]=parseInt(inp.value)||0;
+  });
+  save();alert('設定を保存しました！');
+}
+
+// ════ PAGE 5: HISTORY ════
+function renderHist(){
+  const cont=document.getElementById('hist-blocks');cont.innerHTML='';
+  if(!HISTORY.length){cont.innerHTML='<p style="color:var(--tx3);padding:16px;">履歴はまだありません。</p>';return;}
+  const PA='-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+  HISTORY.forEach((h,hi)=>{
+    const nep=NEP[h.day]||'';
+    const[mo,d]=(h.key||'').split('/');
+    const dtx=dateTxCol(h.day,h.key);
+    let th1='<tr><th class="date-cell" style="'+PA+'"></th>';
+    let th2='<tr><th style="background:#2d3340;border:none;"></th>';
+    ALL.forEach(store=>{
+      const hdc=hd(si(store));
+      th1+='<th colspan="4" class="store-hd" style="background:'+hdc+';'+PA+'">'+DN[store]+'</th>';
+      ['Name','Start','End','Note'].forEach(l=>{th2+='<th class="col-hd" style="background:'+hdc+'bb;'+PA+'">'+l+'</th>';});
+    });
+    th1+='</tr>';th2+='</tr>';
+    const se={};ALL.forEach(st=>{se[st]=(h.stores[st]||[]).filter(s=>s.name&&s.name.trim());});
+    const nr=Math.max(1,...ALL.map(st=>se[st].length));
+    let rows='';
+    for(let ri=0;ri<nr;ri++){
+      let row='';
+      if(ri===0){
+        row+='<td rowspan="'+nr+'" class="date-cell" style="'+PA+'">'
+          +'<span style="color:'+dtx+';font-weight:700;">'+h.key+'</span>'
+          +'<br><span style="color:'+dtx+';font-size:8px;">'+nep+'</span></td>';
+      }
+      ALL.forEach(store=>{
+        const bgc=bg(si(store));const s=se[store][ri];
+        if(s){
+          row+='<td class="name-cell" style="background:'+bgc+';'+PA+'">'+s.name+'</td>'
+             +'<td style="background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.start||'')+'</td>'
+             +'<td style="background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.end||'')+'</td>'
+             +'<td style="color:#555;background:'+bgc+';white-space:nowrap;'+PA+'">'+(s.notes||'')+'</td>';
+        }else{
+          row+='<td colspan="4" style="background:'+bgc+';'+PA+'"></td>';
+        }
+      });
+      rows+='<tr style="'+(ri===nr-1?'border-bottom:2px solid rgba(0,0,0,.12);':'')+'">'+row+'</tr>';
+    }
+    const uniq=new Set();ALL.forEach(st=>{(h.stores[st]||[]).forEach(s=>{if(s.name&&s.name.trim())uniq.add(s.name.trim());});});
+    rows+='<tr><td class="count-cell" style="'+PA+'">計</td><td colspan="'+(ALL.length*4)+'" class="count-cell" style="'+PA+'">合計 '+uniq.size+' 人（重複なし）</td></tr>';
+    const entry=document.createElement('div');entry.className='hist-entry';
+    const hd2=document.createElement('div');hd2.className='hist-hd';
+    hd2.innerHTML='<strong>'+h.key+' ('+nep+')</strong>'
+      +'<span style="font-size:11px;color:var(--tx3)">保存日: '+h.archivedAt+'</span>'
+      +'<button class="btn btn-d" style="margin-left:auto" onclick="delHistEntry('+hi+')">削除</button>';
+    const scroll=document.createElement('div');scroll.className='pdf-scroll';
+    scroll.innerHTML='<table class="pdf-tbl"><thead>'+th1+th2+'</thead><tbody>'+rows+'</tbody></table>';
+    entry.appendChild(hd2);entry.appendChild(scroll);cont.appendChild(entry);
+  });
+}
+function delHistEntry(i){if(!confirm('この履歴を削除しますか？'))return;HISTORY.splice(i,1);save();renderHist();}
+function clearHist(){if(!confirm('履歴をすべて削除しますか？'))return;HISTORY.length=0;save();renderHist();}
+
+// ════ PAGE 6: DEFAULT TEMPLATE EDITOR ════
+function renderDefaultEditor(){
+  const cont=document.getElementById('defaultEditor');
+  if(!cont)return;
+  cont.innerHTML='';
+  ALL.forEach(store=>{
+    const idx=si(store);const bgc=bg(idx);const hdc=hd(idx);
+    const block=document.createElement('div');
+    block.style.cssText='margin-bottom:14px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);';
+    // header
+    const head=document.createElement('div');
+    head.style.cssText='background:'+hdc+';color:#fff;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;';
+    head.textContent=DN[store];
+    block.appendChild(head);
+    // rows
+    const tbl=document.createElement('table');
+    tbl.style.cssText='width:100%;border-collapse:collapse;';
+    tbl.innerHTML='<thead><tr style="background:'+bgc+'cc;">'
+      +'<th style="padding:5px 8px;font-size:11px;font-weight:600;text-align:left;width:130px;">Name</th>'
+      +'<th style="padding:5px 8px;font-size:11px;font-weight:600;text-align:left;width:90px;">Start</th>'
+      +'<th style="padding:5px 8px;font-size:11px;font-weight:600;text-align:left;width:90px;">End</th>'
+      +'<th style="padding:5px 8px;font-size:11px;font-weight:600;text-align:left;">Note</th>'
+      +'<th style="width:28px;"></th></tr></thead>';
+    const tbody=document.createElement('tbody');
+    tbody.id='dtbl-'+store.replace(/\s/g,'_');
+    const entries=DEFAULT_TEMPLATE[store]||[];
+    entries.forEach((s,i)=>tbody.appendChild(makeDefaultRow(store,i,s,bgc)));
+    tbl.appendChild(tbody);
+    // add button
+    const addRow=document.createElement('tr');
+    addRow.innerHTML='<td colspan="5" style="padding:0;">'
+      +'<button onclick="addDefaultRow(\''+store+'\')" style="width:100%;padding:5px 10px;border:1.5px dashed var(--bd2);background:none;cursor:pointer;font-size:11px;color:var(--tx3);font-family:var(--sans);">＋ 追加</button>'
+      +'</td>';
+    tbody.appendChild(addRow);
+    block.appendChild(tbl);
+    cont.appendChild(block);
+  });
+}
+
+function makeDefaultRow(store,i,s,bgc){
+  const tr=document.createElement('tr');
+  tr.dataset.store=store;tr.dataset.i=i;
+  const mkTd=(val,lid,ph)=>{
+    const td=document.createElement('td');td.style.background=bgc||'#fff';
+    const inp=document.createElement('input');
+    inp.setAttribute('list',lid);inp.value=val||'';inp.placeholder=ph;
+    inp.autocomplete='off';
+    inp.style.cssText='width:100%;border:none;background:transparent;font-family:var(--sans);font-size:12px;padding:4px 8px;outline:none;';
+    inp.addEventListener('focus',function(){this._p=this.value;this.value='';});
+    inp.addEventListener('blur',function(){
+      if(!this.value&&this._p!==undefined)this.value=this._p;
+      // update DEFAULT_TEMPLATE in memory
+      const store2=tr.dataset.store;const i2=+tr.dataset.i;
+      if(DEFAULT_TEMPLATE[store2]&&DEFAULT_TEMPLATE[store2][i2]){
+        const fields=['name','start','end','notes'];
+        const f=fields[Array.from(tr.querySelectorAll('input')).indexOf(this)];
+        if(f)DEFAULT_TEMPLATE[store2][i2][f]=this.value;
+      }
+    });
+    inp.addEventListener('input',function(){
+      const store2=tr.dataset.store;const i2=+tr.dataset.i;
+      if(DEFAULT_TEMPLATE[store2]&&DEFAULT_TEMPLATE[store2][i2]){
+        const fields=['name','start','end','notes'];
+        const f=fields[Array.from(tr.querySelectorAll('input')).indexOf(this)];
+        if(f)DEFAULT_TEMPLATE[store2][i2][f]=this.value;
+      }
+    });
+    td.appendChild(inp);return td;
+  };
+  tr.appendChild(mkTd(s.name,'dl-names','Name'));
+  tr.appendChild(mkTd(s.start,'dl-times','9:00am'));
+  tr.appendChild(mkTd(s.end,'dl-times','5:00pm'));
+  tr.appendChild(mkTd(s.notes,'dl-notes','Note'));
+  const tdx=document.createElement('td');
+  const xb=document.createElement('button');
+  xb.className='xbtn';xb.textContent='×';
+  xb.onclick=()=>{
+    DEFAULT_TEMPLATE[store].splice(i,1);
+    renderDefaultEditor();
+  };
+  tdx.appendChild(xb);tr.appendChild(tdx);
+  return tr;
+}
+
+function addDefaultRow(store){
+  if(!DEFAULT_TEMPLATE[store])DEFAULT_TEMPLATE[store]=[];
+  DEFAULT_TEMPLATE[store].push(mk('','','',''));
+  renderDefaultEditor();
+}
+
+function saveDefaultTemplate(){
+  save();
+  alert('デフォルトシフトを保存しました！\n次回「デフォルトで作る」を選ぶとこの内容が使われます。');
+}
+
+function previewDefault(){
+  const pv=document.getElementById('defaultPreview');
+  if(pv.style.display!=='none'){pv.style.display='none';return;}
+  let html='<div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--tx2);">プレビュー</div>';
+  ALL.forEach(store=>{
+    const ents=(DEFAULT_TEMPLATE[store]||[]).filter(s=>s.name.trim());
+    if(!ents.length)return;
+    const hdc=hd(si(store));const bgc=bg(si(store));
+    html+='<div style="margin-bottom:8px;border-radius:8px;overflow:hidden;border:1px solid var(--bd);">'
+      +'<div style="background:'+hdc+';color:#fff;padding:5px 10px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;">'+DN[store]+'</div>';
+    ents.forEach(s=>{
+      html+='<div style="background:'+bgc+';padding:4px 10px;font-size:12px;border-bottom:1px solid rgba(0,0,0,.04);">'
+        +'<strong>'+s.name+'</strong>'+(s.start?' <span style="color:#666">'+tf(s.start,s.end)+'</span>':'')+(s.notes?' <span style="color:#999;font-size:11px;">('+s.notes+')</span>':'')+'</div>';
+    });
+    html+='</div>';
+  });
+  pv.innerHTML=html;pv.style.display='block';
+}
+
+// ════ EXPORT / IMPORT ════
+function exportData(){
+  const pdfSnap=pdfBlocks.map(b=>({id:b.id,stores:[...b.stores]}));
+  const data={DAYS,S,HISTORY,MINSTAFF,pdfBlocks:pdfSnap,CUSTOM_NOTES,CUSTOM_NAMES,DEFAULT_TEMPLATE};
+  const json=JSON.stringify(data,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const now=new Date();
+  const fname='shift_backup_'+now.getFullYear()+'_'+String(now.getMonth()+1).padStart(2,'0')+'_'+String(now.getDate()).padStart(2,'0')+'.json';
+  a.href=url;a.download=fname;a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const p=JSON.parse(ev.target.result);
+        if(!p.DAYS||!p.S){alert('ファイルの形式が正しくありません');return;}
+        DAYS.length=0;p.DAYS.forEach(x=>DAYS.push(x));
+        Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,p.S);
+        HISTORY.length=0;(p.HISTORY||[]).forEach(x=>HISTORY.push(x));
+        Object.assign(MINSTAFF,p.MINSTAFF||{});
+        if(p.pdfBlocks){pdfBlocks.length=0;p.pdfBlocks.forEach(b=>pdfBlocks.push({id:b.id,stores:new Set(b.stores)}));}
+        if(p.CUSTOM_NOTES){CUSTOM_NOTES.length=0;p.CUSTOM_NOTES.forEach(x=>CUSTOM_NOTES.push(x));}
+        if(p.CUSTOM_NAMES){CUSTOM_NAMES.length=0;p.CUSTOM_NAMES.forEach(x=>CUSTOM_NAMES.push(x));}
+        if(p.DEFAULT_TEMPLATE){Object.keys(DEFAULT_TEMPLATE).forEach(k=>delete DEFAULT_TEMPLATE[k]);Object.assign(DEFAULT_TEMPLATE,p.DEFAULT_TEMPLATE);}
+        curD=DAYS.length?DAYS[0].key:null;
+        save();
+        renderDayBar();render0shift();
+        alert('データを復元しました！（'+DAYS.length+'日分）');
+      }catch(err){alert('読み込みに失敗しました: '+err.message);}
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+// ════ COPY ════
+function cp(btn,txt){
+  navigator.clipboard.writeText(txt).then(()=>{
+    btn.textContent='✓ 済';btn.classList.add('done');
+    setTimeout(()=>{btn.textContent='コピー';btn.classList.remove('done');},2500);
+  });
+}
+
+// ════ SEED DATA (3/20-3/23) ════
+function seed(){
+  const dd=[{mo:3,d:20,dy:'FRI'},{mo:3,d:21,dy:'SAT'},{mo:3,d:22,dy:'SUN'},{mo:3,d:23,dy:'MON'}];
+  dd.forEach(({mo,d,dy})=>{
+    const k=key(mo,d);
+    DAYS.push({key:k,month:mo,date:d,day:dy});
+    S[k]={};ALL.forEach(st=>{S[k][st]=[];});
+  });
+  // 3/20 FRI
+  const k20='3/20';
+  S[k20].Sangu=[mk('Manoj','11:00am','1:00am'),mk('Preetam','8:00am','9:00pm'),mk('Wastaw','10:30am','0:00am'),mk('Bhattarai','9:30pm','10:30pm')];
+  S[k20].Momo=[mk('Narayan'),mk('Dhyan Sing')];
+  S[k20].Meals=[mk('Sop','10:00am','11:00pm','2:30-4'),mk('Miraj','11:00am','1:00am','4:30-7'),mk('Roshan','12:00pm','1:00am','3:30-5'),mk('Gopal','9:30am','10:00pm','2pm-3')];
+  S[k20].Shirokane=[mk('Naresh','10:00am')];
+  S[k20].Matsudo=[mk('Suraj'),mk('Sachin'),mk('Resham')];
+  S[k20].Hatsudai=[mk('Limbu'),mk('Shaikh')];
+  S[k20].Yasumi=[mk('Sharma')];
+  S[k20].Minamisenju=[mk('Gobinda')];
+  S[k20]['Car Katsuda']=[mk('Pawar')];
+  S[k20].Hokkaido=[mk('Amrit'),mk('Budhathoki'),mk('Rajan'),mk('Ram'),mk('Darai'),mk('Dinesh')];
+  // 3/21 SAT
+  const k21='3/21';
+  S[k21].Sangu=[mk('Sharma'),mk('Preetam','8:00am'),mk('Wastaw','10:30am','0:00am','1.5hrs'),mk('Manoj')];
+  S[k21].Momo=[mk('Narayan','10:00am'),mk('Dhyan Sing','10:00am')];
+  S[k21].Meals=[mk('Shaikh','9:00am'),mk('Gopal','12:00pm'),mk('Sop','9:00am'),mk('Miraj','11:00am','1:00am')];
+  S[k21].Shirokane=[mk('Naresh','10:00am')];
+  S[k21].Matsudo=[mk('Suraj'),mk('Resham'),mk('Sachin')];
+  S[k21].Hatsudai=[mk('Roshan'),mk('Bhattarai')];
+  S[k21].Yasumi=[mk('Gobinda')];
+  S[k21]['Car Katsuda']=[mk('Pawar')];
+  S[k21]['Kitchen Car 1']=[mk('Shaikh'),mk('Bhattarai')];
+  S[k21].Hokkaido=[mk('Amrit'),mk('Budhathoki'),mk('Rajan'),mk('Ram'),mk('Darai'),mk('Dinesh')];
+  // 3/22 SUN
+  const k22='3/22';
+  S[k22].Sangu=[mk('Sharma','11:00am','1:00am'),mk('Manoj','10:30am','0:00am'),mk('Wasaw','8:00am','9:00pm'),mk('Bhattarai','9:30am','10:30pm')];
+  S[k22].Momo=[mk('Narayan','10:00am'),mk('Dhyan Singh','10:00am')];
+  S[k22].Meals=[mk('Shaikh','9:30am','','1.5hrs qk'),mk('Gopal','9:30am','','1.5hrs qk'),mk('Roshan','12:00am','1:00am'),mk('Miraj','11:00am','1:00am')];
+  S[k22].Shirokane=[mk('Naresh','10:00am')];
+  S[k22].Matsudo=[mk('Suraj'),mk('Resham'),mk('Sop')];
+  S[k22].Hatsudai=[mk('Sachin'),mk('Preetam'),mk('Limbu')];
+  S[k22].Yasumi=[mk('Gobinda')];
+  S[k22].Minamisenju=[mk('Pawar')];
+  S[k22].Hokkaido=[mk('Amrit'),mk('Budhathoki'),mk('Rajan'),mk('Ram'),mk('Darai'),mk('Dinesh')];
+  // 3/23 MON
+  const k23='3/23';
+  S[k23].Sangu=[mk('Sharma'),mk('Preetam','8:00am'),mk('Wastaw','9:00am','10:00am')];
+  S[k23].Momo=[mk('Shaikh','4:30am','10:00am')];
+  S[k23].Meals=[mk('Gopal','9:00am','2:00am'),mk('Miraj','11:00am'),mk('Manoj','10:00am'),mk('Shaikh','9:00am','2:00am'),mk('Roshan')];
+  S[k23].B1=[mk('Dhyan Singh','9:00am','2:00am'),mk('Bhattarai')];
+  S[k23].Shirokane=[mk('Naresh','10:00am')];
+  S[k23].Matsudo=[mk('Resham','10:00am'),mk('Sachin'),mk('Narayan')];
+  S[k23].Hatsudai=[mk('Limbu'),mk('Suraj')];
+  S[k23].Yasumi=[mk('Gobinda')];
+  S[k23].Minamisenju=[mk('Pawar')];
+  S[k23].Hokkaido=[mk('Amrit'),mk('Rajan'),mk('Ram'),mk('Darai'),mk('Dinesh'),mk('Budhathoki')];
+}
+
+// ════ INIT ════
+injectDataLists();
+
+// Force reseed if this is the first time opening this version
+const VERSION='v9r4';
+const prevVer=localStorage.getItem('shiftmgr_ver');
+if(prevVer!==VERSION){
+  // New version — clear everything and start fresh with seed data
+  ['shiftmgr_v1','shiftmgr_v2','shiftmgr_v3'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+  DAYS.length=0;
+  Object.keys(S).forEach(k=>delete S[k]);
+  HISTORY.length=0;
+  seed();
+  save();
+  localStorage.setItem('shiftmgr_ver',VERSION);
+} else {
+  // Same version — load saved data
+  const loaded=load();
+  if(!loaded||!DAYS.length){
+    DAYS.length=0;Object.keys(S).forEach(k=>delete S[k]);HISTORY.length=0;
+    seed();save();
+  }
+}
+curD=DAYS.length?DAYS[0].key:null;
+// Start on shift table
+renderDayBar();render0shift();
+</script>
+</body>
+</html>
